@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
-import {expect, mergeTests} from '@playwright/test';
+import {Page, expect, mergeTests} from '@playwright/test';
 
 import {apiHelpersTest} from '../../../../../fixtures/apiHelpersTest';
 import {isolatedSiteTest} from '../../../../../fixtures/isolatedSiteTest';
@@ -17,6 +17,20 @@ const test = mergeTests(
 	isolatedSiteTest,
 	loginTest()
 );
+
+const CX_MODULE_URL = /liferay-sample-fds-visualization-mode\/.+\.js/;
+
+const ERROR_MESSAGE = 'This visualization mode could not be displayed.';
+
+async function selectTimeline(page: Page) {
+	await page.getByLabel(/View Selected/).click();
+
+	await page
+		.getByRole('option', {
+			name: 'Liferay Sample Frontend Data Set Timeline',
+		})
+		.click();
+}
 
 test.beforeEach(async ({fdsSamplePage, page, site}) => {
 	await fdsSamplePage.setupFDSSampleWidget({site});
@@ -79,5 +93,51 @@ test(
 			).toBeVisible();
 			await expect(timeline.getByRole('listitem')).toHaveCount(1);
 		});
+	}
+);
+
+test(
+	'Visualization mode client extension that fails asynchronously shows an error and keeps the data set usable',
+	{tag: '@LPD-117975'},
+	async ({fdsSamplePage, page}) => {
+		await page.route(CX_MODULE_URL, (route) =>
+			route.fulfill({
+				body: `export default () => {
+					setTimeout(() => {
+						throw new Error('Broken visualization mode');
+					}, 0);
+
+					return {destroy() {}, update() {}};
+				};`,
+				contentType: 'text/javascript',
+			})
+		);
+
+		await selectTimeline(page);
+
+		await expect(page.getByText(ERROR_MESSAGE)).toBeVisible();
+		await expect(page.getByRole('list', {name: 'Timeline'})).toHaveCount(0);
+
+		await test.step('Keep the rest of the data set usable', async () => {
+			await fdsSamplePage.search('Sample97');
+
+			await expect(
+				fdsSamplePage.managementToolbar.searchInput
+			).toHaveValue('Sample97');
+			await expect(fdsSamplePage.visualizationModeSelector).toBeVisible();
+		});
+	}
+);
+
+test(
+	'Visualization mode client extension that fails to load shows an error instead of loading forever',
+	{tag: '@LPD-117975'},
+	async ({page}) => {
+		await page.route(CX_MODULE_URL, (route) => route.abort());
+
+		await selectTimeline(page);
+
+		await expect(page.getByText(ERROR_MESSAGE)).toBeVisible();
+		await expect(page.locator('.fds .loading-animation')).toHaveCount(0);
 	}
 );
