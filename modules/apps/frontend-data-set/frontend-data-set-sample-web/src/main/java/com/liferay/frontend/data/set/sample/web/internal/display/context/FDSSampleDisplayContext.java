@@ -24,10 +24,10 @@ import jakarta.portlet.RenderResponse;
 
 import jakarta.servlet.http.HttpServletRequest;
 
-import java.util.Collections;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * @author Javier Gamarra
@@ -96,30 +96,35 @@ public class FDSSampleDisplayContext {
 	public Map<String, Object> getFDSVisualizationModeCETAdditionalProps()
 		throws Exception {
 
-		FDSVisualizationModeCET fdsVisualizationModeCET =
-			_getFDSVisualizationModeCET();
+		List<Map<String, Object>> fdsVisualizationModeCETs = new ArrayList<>();
 
-		if (fdsVisualizationModeCET == null) {
-			return Collections.emptyMap();
+		for (FDSVisualizationModeCET fdsVisualizationModeCET :
+				_getFDSVisualizationModeCETs()) {
+
+			fdsVisualizationModeCETs.add(
+				HashMapBuilder.<String, Object>put(
+					"externalReferenceCode",
+					fdsVisualizationModeCET.getExternalReferenceCode()
+				).put(
+					"icon", fdsVisualizationModeCET.getIcon()
+				).put(
+					"label",
+					fdsVisualizationModeCET.getName(
+						_fdsRequestHelper.getLocale())
+				).put(
+					"url", fdsVisualizationModeCET.getURL()
+				).build());
 		}
 
 		return HashMapBuilder.<String, Object>put(
-			"fdsVisualizationModeCET",
-			HashMapBuilder.put(
-				"externalReferenceCode",
-				fdsVisualizationModeCET.getExternalReferenceCode()
-			).put(
-				"icon", fdsVisualizationModeCET.getIcon()
-			).put(
-				"label",
-				fdsVisualizationModeCET.getName(_fdsRequestHelper.getLocale())
-			).put(
-				"url", fdsVisualizationModeCET.getURL()
-			).build()
+			"fdsVisualizationModeCETs", fdsVisualizationModeCETs
 		).build();
 	}
 
-	private FDSVisualizationModeCET _getFDSVisualizationModeCET()
+	// The visualization modes of the samples and the ones a developer deploys,
+	// which are not read only.
+
+	private List<FDSVisualizationModeCET> _getFDSVisualizationModeCETs()
 		throws Exception {
 
 		List<FDSVisualizationModeCET> fdsVisualizationModeCETs =
@@ -128,27 +133,29 @@ public class FDSSampleDisplayContext {
 				ClientExtensionEntryConstants.TYPE_FDS_VISUALIZATION_MODE,
 				Pagination.of(QueryUtil.ALL_POS, QueryUtil.ALL_POS), null);
 
-		for (FDSVisualizationModeCET fdsVisualizationModeCET :
-				fdsVisualizationModeCETs) {
-
-			if (!fdsVisualizationModeCET.isReadOnly()) {
-				return fdsVisualizationModeCET;
-			}
-		}
+		List<FDSVisualizationModeCET> filteredFDSVisualizationModeCETs =
+			new ArrayList<>();
 
 		for (FDSVisualizationModeCET fdsVisualizationModeCET :
 				fdsVisualizationModeCETs) {
 
-			if (Objects.equals(
-					fdsVisualizationModeCET.getExternalReferenceCode(),
-					"LXC:liferay-sample-fds-visualization-mode-1")) {
+			if (fdsVisualizationModeCET.isReadOnly() &&
+				!_sampleExternalReferenceCodes.contains(
+					fdsVisualizationModeCET.getExternalReferenceCode())) {
 
-				return fdsVisualizationModeCET;
+				continue;
 			}
+
+			filteredFDSVisualizationModeCETs.add(fdsVisualizationModeCET);
 		}
 
-		return null;
+		return filteredFDSVisualizationModeCETs;
 	}
+
+	private static final List<String> _sampleExternalReferenceCodes =
+		Arrays.asList(
+			"LXC:liferay-sample-fds-visualization-mode-1",
+			"LXC:liferay-sample-fds-visualization-mode-2");
 
 	private final CETManager _cetManager;
 	private final FDSRequestHelper _fdsRequestHelper;

@@ -3,7 +3,10 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
-import type {IFrontendDataSetProps} from '@liferay/frontend-data-set-web';
+import type {
+	IFrontendDataSetProps,
+	IView,
+} from '@liferay/frontend-data-set-web';
 
 interface IFDSVisualizationModeCET {
 	externalReferenceCode: string;
@@ -12,39 +15,68 @@ interface IFDSVisualizationModeCET {
 	url: string;
 }
 
+type TViewSettings = Pick<
+	IView,
+	'initialPaginationDelta' | 'schema' | 'showPagination'
+>;
+
+const DEFAULT_VIEW_SETTINGS: TViewSettings = {
+	schema: {
+		createdDate: 'dateCreated',
+		description: 'description',
+		modifiedDate: 'dateModified',
+		title: 'title',
+	},
+};
+
+// How each sample maps the sections it declares to the fields of the items,
+// and how it takes part in the pagination of the data set.
+
+const VIEW_SETTINGS: Record<string, TViewSettings> = {
+
+	// The timeline loads more items on scroll, so the data set hides its own
+	// pagination.
+
+	'LXC:liferay-sample-fds-visualization-mode-1': {
+		...DEFAULT_VIEW_SETTINGS,
+		initialPaginationDelta: 5,
+		showPagination: false,
+	},
+	'LXC:liferay-sample-fds-visualization-mode-2': {
+		schema: {
+			description: 'description',
+			status: 'state',
+			title: 'title',
+		},
+	},
+};
+
 export default function propsTransformer({
 	additionalProps,
 	views,
 	...otherProps
 }: IFrontendDataSetProps & {
-	additionalProps?: {fdsVisualizationModeCET?: IFDSVisualizationModeCET};
+	additionalProps?: {fdsVisualizationModeCETs?: IFDSVisualizationModeCET[]};
 }): IFrontendDataSetProps {
-	const fdsVisualizationModeCET = additionalProps?.fdsVisualizationModeCET;
-
-	if (!fdsVisualizationModeCET) {
-		return {...otherProps, views};
-	}
+	const fdsVisualizationModeCETs =
+		additionalProps?.fdsVisualizationModeCETs ?? [];
 
 	return {
 		...otherProps,
 		views: [
 			...views,
-			{
-				contentRenderer: 'clientExtension',
-				contentRendererClientExtension: true,
-				contentRendererModuleURL: `default from ${fdsVisualizationModeCET.url}`,
-				initialPaginationDelta: 5,
-				label: fdsVisualizationModeCET.label,
-				name: `clientExtension-${fdsVisualizationModeCET.externalReferenceCode}`,
-				schema: {
-					createdDate: 'dateCreated',
-					description: 'description',
-					modifiedDate: 'dateModified',
-					title: 'title',
-				},
-				showPagination: false,
-				thumbnail: fdsVisualizationModeCET.icon,
-			},
+			...fdsVisualizationModeCETs.map(
+				({externalReferenceCode, icon, label, url}) => ({
+					contentRenderer: 'clientExtension',
+					contentRendererClientExtension: true,
+					contentRendererModuleURL: `default from ${url}`,
+					label,
+					name: `clientExtension-${externalReferenceCode}`,
+					thumbnail: icon,
+					...(VIEW_SETTINGS[externalReferenceCode] ??
+						DEFAULT_VIEW_SETTINGS),
+				})
+			),
 		],
 	};
 }
