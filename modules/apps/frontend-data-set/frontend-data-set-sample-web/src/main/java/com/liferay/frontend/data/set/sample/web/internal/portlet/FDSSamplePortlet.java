@@ -160,7 +160,11 @@ public class FDSSamplePortlet extends MVCPortlet {
 					ObjectFieldUtil.createObjectField(
 						ObjectFieldConstants.BUSINESS_TYPE_TEXT,
 						ObjectFieldConstants.DB_TYPE_STRING, true, false, null,
-						"Size", "size", false)),
+						"Size", "size", false),
+					ObjectFieldUtil.createObjectField(
+						ObjectFieldConstants.BUSINESS_TYPE_TEXT,
+						ObjectFieldConstants.DB_TYPE_STRING, true, false, null,
+						"State", "state", false)),
 				Collections.emptyList(), new ServiceContext());
 
 		objectDefinition =
@@ -171,6 +175,8 @@ public class FDSSamplePortlet extends MVCPortlet {
 		String[] sizes = {
 			"Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"
 		};
+
+		String[] states = {"Backlog", "Doing", "Done"};
 
 		Calendar calendar = Calendar.getInstance();
 
@@ -194,6 +200,8 @@ public class FDSSamplePortlet extends MVCPortlet {
 					"imageURL", "/image/company_logo"
 				).put(
 					"size", sizes[i % 6]
+				).put(
+					"state", states[i % 3]
 				).put(
 					"title", "Sample" + i
 				).build();
