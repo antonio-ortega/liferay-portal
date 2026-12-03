@@ -13,7 +13,17 @@ export class FDSSampleApiHelpers extends ApiHelpers {
 		externalReferenceCode,
 		imageURL,
 		size,
+		state,
 		title,
+	}: {
+		color: string;
+		date: string;
+		description: string;
+		externalReferenceCode: string;
+		imageURL: string;
+		size: string;
+		state?: string;
+		title: string;
 	}) {
 		const url = '/o/c/fdssamples';
 		const data = {
@@ -23,6 +33,7 @@ export class FDSSampleApiHelpers extends ApiHelpers {
 			externalReferenceCode,
 			imageURL,
 			size,
+			state,
 			title,
 		};
 
