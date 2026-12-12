@@ -17,7 +17,7 @@ interface IFDSVisualizationModeCET {
 
 type TViewSettings = Pick<
 	IView,
-	'initialPaginationDelta' | 'schema' | 'showPagination'
+	'configuration' | 'initialPaginationDelta' | 'schema' | 'showPagination'
 >;
 
 const DEFAULT_VIEW_SETTINGS: TViewSettings = {
@@ -43,6 +43,7 @@ const VIEW_SETTINGS: Record<string, TViewSettings> = {
 		showPagination: false,
 	},
 	'LXC:liferay-sample-fds-visualization-mode-2': {
+		configuration: {statuses: ['Backlog', 'Doing', 'Done']},
 		schema: {
 			description: 'description',
 			status: 'state',

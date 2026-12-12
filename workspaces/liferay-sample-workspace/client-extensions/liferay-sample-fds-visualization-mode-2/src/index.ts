@@ -27,17 +27,6 @@ function addStyle() {
 	document.head.append(style);
 }
 
-// The data set maps each section this visualization mode declares to a field
-// of the items, so read the items through the mapping instead of by name.
-
-function getValue(
-	item: FDSVisualizationModeItem,
-	name: string,
-	schema: FDSVisualizationModeArgs['schema']
-) {
-	return item[schema?.[name] ?? name];
-}
-
 // A native details element is the menu: it opens and closes by itself and the
 // keyboard works, so there is no script to write for it.
 
@@ -97,17 +86,17 @@ const fdsVisualizationMode: FDSVisualizationMode = (container) => {
 
 	const draw = ({
 		canUpdateItem,
+		config,
 		getItemActions,
+		getItemValue,
 		items,
+		locale,
 		schema,
 		selection,
 		updateItem,
 	}: FDSVisualizationModeArgs) => {
 		const getStatus = (item: FDSVisualizationModeItem) =>
-			String(getValue(item, 'status', schema) ?? '');
-
-		// One column for each status the items have, so a status without items
-		// has no column.
+			String(getItemValue(item, 'status') ?? '');
 
 		const columns = new Map<string, Array<FDSVisualizationModeItem>>();
 
@@ -117,7 +106,18 @@ const fdsVisualizationMode: FDSVisualizationMode = (container) => {
 			columns.set(status, [...(columns.get(status) ?? []), item]);
 		});
 
-		const statuses = [...columns.keys()].sort((a, b) => a.localeCompare(b));
+		const configuredStatuses = Array.isArray(config?.statuses)
+			? config.statuses.filter(
+					(status): status is string => typeof status === 'string'
+				)
+			: [];
+
+		const statuses = [
+			...configuredStatuses,
+			...[...columns.keys()]
+				.filter((status) => !configuredStatuses.includes(status))
+				.sort((a, b) => a.localeCompare(b, locale)),
+		];
 
 		// The data set changes the item and draws this visualization mode again
 		// with it, so the card moves once the change is saved. When it fails,
@@ -145,9 +145,7 @@ const fdsVisualizationMode: FDSVisualizationMode = (container) => {
 			if (selection) {
 				const checkbox = document.createElement('input');
 
-				checkbox.checked = selection.selectedValues.includes(
-					item[selection.itemsKey]
-				);
+				checkbox.checked = selection.isSelected(item);
 				checkbox.className = 'mr-2';
 				checkbox.type = 'checkbox';
 
@@ -158,7 +156,7 @@ const fdsVisualizationMode: FDSVisualizationMode = (container) => {
 				title.append(checkbox);
 			}
 
-			const titleValue = String(getValue(item, 'title', schema) ?? '');
+			const titleValue = String(getItemValue(item, 'title') ?? '');
 
 			title.append(titleValue);
 
@@ -175,7 +173,7 @@ const fdsVisualizationMode: FDSVisualizationMode = (container) => {
 
 			card.append(header);
 
-			const descriptionValue = getValue(item, 'description', schema);
+			const descriptionValue = getItemValue(item, 'description');
 
 			if (descriptionValue) {
 				const description = document.createElement('p');
