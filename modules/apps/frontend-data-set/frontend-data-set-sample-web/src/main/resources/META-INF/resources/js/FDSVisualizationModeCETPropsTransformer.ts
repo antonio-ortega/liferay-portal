@@ -15,7 +15,7 @@ interface IFDSVisualizationModeCET {
 	url: string;
 }
 
-type TViewSettings = Pick<IView, 'schema' | 'showPagination'>;
+type TViewSettings = Pick<IView, 'configuration' | 'schema' | 'showPagination'>;
 
 const DEFAULT_VIEW_SETTINGS: TViewSettings = {
 	schema: {
@@ -27,8 +27,9 @@ const DEFAULT_VIEW_SETTINGS: TViewSettings = {
 };
 
 // How each sample maps the sections it declares to the fields of the items,
-// and how it takes part in the pagination of the data set. A sample that is
-// not here gets the default settings, with the pagination of the data set.
+// how it takes part in the pagination of the data set, and the configuration
+// it reads. A sample that is not here gets the default settings, with the
+// pagination of the data set.
 
 const VIEW_SETTINGS: Record<string, TViewSettings> = {
 
@@ -38,6 +39,17 @@ const VIEW_SETTINGS: Record<string, TViewSettings> = {
 	'LXC:liferay-sample-fds-visualization-mode-1': {
 		...DEFAULT_VIEW_SETTINGS,
 		showPagination: false,
+	},
+
+	// The kanban board makes a column for each state of the items.
+
+	'LXC:liferay-sample-fds-visualization-mode-2': {
+		configuration: {columns: ['Backlog', 'Doing', 'Done']},
+		schema: {
+			description: 'description',
+			status: 'state',
+			title: 'title',
+		},
 	},
 };
 
