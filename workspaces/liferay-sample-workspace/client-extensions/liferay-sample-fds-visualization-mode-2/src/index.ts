@@ -22,12 +22,6 @@ interface IDraggedCard {
 	item: FDSVisualizationModeItem;
 }
 
-const DEFAULT_COLUMNS: IColumn[] = [
-	{label: 'To Do', value: 'toDo'},
-	{label: 'In Progress', value: 'inProgress'},
-	{label: 'Done', value: 'done'},
-];
-
 const PRIORITY_DISPLAY_TYPES: Record<string, string> = {
 	high: 'danger',
 	low: 'info',
@@ -118,7 +112,32 @@ function getColumns(config: FDSVisualizationModeArgs['config']): IColumn[] {
 			})
 		: [];
 
-	return columns.length ? columns : DEFAULT_COLUMNS;
+	return columns;
+}
+
+// Without configured columns, the board makes a column for each value that
+// the items have in their status field.
+
+function getColumnsFromItems({
+	getItemValue,
+	items,
+	locale,
+}: FDSVisualizationModeArgs): IColumn[] {
+	const columns = new Map<string, IColumn>();
+
+	for (const item of items) {
+		const value = getItemValue(item, 'status');
+
+		const key = getKey(value);
+
+		if (!columns.has(key)) {
+			columns.set(key, {label: getText(value) || '(empty)', value: key});
+		}
+	}
+
+	return [...columns.values()].sort((a, b) =>
+		a.label.localeCompare(b.label, locale)
+	);
 }
 
 function getColumn(columns: IColumn[], value: unknown) {
@@ -606,7 +625,12 @@ const fdsVisualizationMode: FDSVisualizationMode = (container, initialArgs) => {
 
 	const draw = (updatedArgs: FDSVisualizationModeArgs) => {
 		args = updatedArgs;
-		columns = getColumns(args.config);
+
+		const configuredColumns = getColumns(args.config);
+
+		columns = configuredColumns.length
+			? configuredColumns
+			: getColumnsFromItems(args);
 
 		closeMenu();
 

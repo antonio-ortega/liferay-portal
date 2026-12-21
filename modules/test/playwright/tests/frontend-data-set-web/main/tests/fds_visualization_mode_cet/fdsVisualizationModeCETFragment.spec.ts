@@ -218,3 +218,52 @@ test(
 		});
 	}
 );
+
+test(
+	'Kanban visualization mode makes a column for each status when no columns are configured',
+	{tag: '@LPD-103639'},
+	async ({dataSetFragmentPage, dataSetManagerApiHelpers, layout, page}) => {
+		await dataSetManagerApiHelpers.patch(
+			getDataSetResourceURL({dataSetERC}),
+			{
+				visualizationModes: JSON.stringify([
+					{
+						configuration: {
+							sectionFields: {
+								description: 'description',
+								status: 'stage',
+								title: 'title',
+							},
+						},
+						enabled: true,
+						name: KANBAN_VISUALIZATION_MODE_NAME,
+					},
+				]),
+			}
+		);
+
+		await dataSetFragmentPage.configureDataSetFragment({
+			dataSetLabel,
+			layout,
+		});
+
+		await test.step('Make the columns from the statuses of the items', async () => {
+			for (const [status, task] of [
+				['archived', 'Task D'],
+				['blocked', 'Task C'],
+				['done', 'Task B'],
+				['toDo', 'Task A'],
+			]) {
+				await expect(
+					page.getByRole('list', {exact: true, name: status})
+				).toContainText(task);
+			}
+		});
+
+		await test.step('Show no warning', async () => {
+			await expect(
+				page.getByRole('alert').filter({hasText: 'do not match'})
+			).toBeHidden();
+		});
+	}
+);
