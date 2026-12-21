@@ -28,41 +28,6 @@ const DEFAULT_COLUMNS: IColumn[] = [
 	{label: 'Done', value: 'done'},
 ];
 
-const EXAMPLE_ITEMS = [
-	{
-		assignee: {name: 'Alex Kim'},
-		description:
-			'Collect the demos of every team and book a room for the review.',
-		dueInDays: 2,
-		priority: 'high',
-		status: 'toDo',
-		title: 'Plan the sprint review',
-	},
-	{
-		assignee: {name: 'Sam Lee'},
-		description: 'Add the new steps for setting up a local environment.',
-		dueInDays: 7,
-		priority: 'medium',
-		status: 'inProgress',
-		title: 'Update the onboarding guide',
-	},
-	{
-		assignee: {name: 'Jordan Diaz'},
-		description: 'Several links in the footer point to removed pages.',
-		dueInDays: -3,
-		priority: 'low',
-		status: 'inProgress',
-		title: 'Fix the broken links in the footer',
-	},
-	{
-		assignee: {name: 'Alex Kim'},
-		description: 'Share the highlights of the release with the customers.',
-		priority: 'medium',
-		status: 'done',
-		title: 'Publish the release notes',
-	},
-];
-
 const PRIORITY_DISPLAY_TYPES: Record<string, string> = {
 	high: 'danger',
 	low: 'info',
@@ -112,20 +77,6 @@ function getKey(value: unknown): string {
 	}
 
 	return getText(value);
-}
-
-function createExampleItems(): FDSVisualizationModeItem[] {
-	return EXAMPLE_ITEMS.map(({dueInDays, ...exampleItem}) => {
-		if (dueInDays === undefined) {
-			return exampleItem;
-		}
-
-		const dueDate = new Date();
-
-		dueDate.setUTCDate(dueDate.getUTCDate() + dueInDays);
-
-		return {...exampleItem, dueDate: dueDate.toISOString().slice(0, 10)};
-	});
 }
 
 function getStatusValue(currentValue: unknown, column: IColumn) {
@@ -323,15 +274,9 @@ const fdsVisualizationMode: FDSVisualizationMode = (container, initialArgs) => {
 	let columns = getColumns(initialArgs.config);
 	let draggedCard: IDraggedCard | null = null;
 	let openMenu: HTMLElement | null = null;
-	let redraw = () => {};
-
-	const exampleItems = createExampleItems();
-
-	const isExampleItem = (item: FDSVisualizationModeItem) =>
-		exampleItems.includes(item);
 
 	const getItemValue = (item: FDSVisualizationModeItem, section: string) =>
-		isExampleItem(item) ? item[section] : args.getItemValue(item, section);
+		args.getItemValue(item, section);
 
 	const closeMenu = () => {
 		if (!openMenu) {
@@ -368,14 +313,6 @@ const fdsVisualizationMode: FDSVisualizationMode = (container, initialArgs) => {
 		column: IColumn
 	) => {
 		closeMenu();
-
-		if (isExampleItem(item)) {
-			item.status = column.value;
-
-			redraw();
-
-			return;
-		}
 
 		const fieldName = args.schema?.status;
 
@@ -535,20 +472,9 @@ const fdsVisualizationMode: FDSVisualizationMode = (container, initialArgs) => {
 
 		header.append(titleElement);
 
-		const example = isExampleItem(item);
+		const canMove = movable && args.canUpdateItem(item);
 
-		if (example) {
-			const exampleLabel = document.createElement('span');
-
-			exampleLabel.className = 'label label-secondary ml-2 mr-1';
-			exampleLabel.textContent = 'Example';
-
-			header.append(exampleLabel);
-		}
-
-		const canMove = example || (movable && args.canUpdateItem(item));
-
-		const actions = example ? [] : args.getItemActions(item);
+		const actions = args.getItemActions(item);
 
 		if (canMove || actions.length) {
 			header.append(
@@ -704,16 +630,6 @@ const fdsVisualizationMode: FDSVisualizationMode = (container, initialArgs) => {
 			}
 		}
 
-		exampleItems.forEach((exampleItem, index) => {
-			const column =
-				getColumn(columns, exampleItem.status) ??
-				columns[index % columns.length];
-
-			exampleItem.status = column.value;
-
-			columnItems.get(column)?.push(exampleItem);
-		});
-
 		warningAlert.hidden = !unmatchedValues.size;
 		warningAlert.textContent = unmatchedValues.size
 			? `Some items are not shown because the "${statusFieldName}" field has values that do not match any column: ${[
@@ -731,8 +647,6 @@ const fdsVisualizationMode: FDSVisualizationMode = (container, initialArgs) => {
 			)
 		);
 	};
-
-	redraw = () => draw(args);
 
 	return {
 		destroy: () => {

@@ -174,14 +174,6 @@ test(
 			await expect(doneList).toContainText('Task B');
 		});
 
-		await test.step('Show the example items next to the items of the data set', async () => {
-			await expect(
-				toDoList
-					.getByRole('listitem')
-					.filter({hasText: 'Plan the sprint review'})
-			).toContainText('Example');
-		});
-
 		await test.step('Name the field and the values expected when a status does not match any column', async () => {
 			await expect(
 				page.getByRole('alert').filter({hasText: 'archived'})
