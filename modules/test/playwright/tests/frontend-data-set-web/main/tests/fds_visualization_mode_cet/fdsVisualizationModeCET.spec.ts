@@ -127,10 +127,12 @@ test(
 			await expect(kanban.getByText(/^Overdue /).first()).toBeVisible();
 		});
 
-		await test.step('Keep the pagination of the data set', async () => {
+		await test.step('Load every page of the data set without its pagination', async () => {
+			await expect(kanban.getByRole('listitem')).toHaveCount(100);
+
 			await expect(
 				fdsSamplePage.paginator.itemsPerPageSelector
-			).toBeVisible();
+			).toBeHidden();
 		});
 	}
 );
