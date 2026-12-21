@@ -47,6 +47,8 @@ const VIEW_SETTINGS: Record<string, TViewSettings> = {
 		configuration: {columns: ['Backlog', 'Doing', 'Done']},
 		schema: {
 			description: 'description',
+			dueDate: 'date',
+			priority: 'priority',
 			status: 'state',
 			title: 'title',
 		},
