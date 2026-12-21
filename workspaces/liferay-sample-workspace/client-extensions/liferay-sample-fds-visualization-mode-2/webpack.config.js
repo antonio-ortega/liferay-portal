@@ -18,7 +18,7 @@ module.exports = {
 	},
 	devtool: DEVELOPMENT ? 'source-map' : false,
 	entry: {
-		index: './src/index.ts',
+		index: './src/index.tsx',
 	},
 	experiments: {
 		outputModule: true,
@@ -31,7 +31,7 @@ module.exports = {
 				type: 'asset/source',
 			},
 			{
-				test: /\.ts$/i,
+				test: /\.tsx?$/i,
 				use: ['ts-loader'],
 			},
 		],
@@ -56,4 +56,7 @@ module.exports = {
 			maxChunks: 1,
 		}),
 	],
+	resolve: {
+		extensions: ['.tsx', '.ts', '.js'],
+	},
 };
