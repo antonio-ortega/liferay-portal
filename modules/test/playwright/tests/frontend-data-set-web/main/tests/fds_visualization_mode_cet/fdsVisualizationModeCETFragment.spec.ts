@@ -45,6 +45,17 @@ function getTextField(name: string) {
 	} as const;
 }
 
+function getDateField(name: string) {
+	return {
+		DBType: 'Date',
+		businessType: 'Date',
+		indexed: true,
+		label: {en_US: name},
+		name,
+		required: false,
+	} as const;
+}
+
 test.beforeEach(async ({apiHelpers, dataSetManagerApiHelpers}) => {
 	const suffix = getRandomString()
 		.replace(/[^a-z]/g, '')
@@ -64,7 +75,10 @@ test.beforeEach(async ({apiHelpers, dataSetManagerApiHelpers}) => {
 				label: {en_US: objectDefinitionName},
 				name: objectDefinitionName,
 				objectFields: [
+					getTextField('assignee'),
 					getTextField('description'),
+					getDateField('dueDate'),
+					getTextField('priority'),
 					getTextField('stage'),
 					getTextField('title'),
 				],
@@ -83,14 +97,21 @@ test.beforeEach(async ({apiHelpers, dataSetManagerApiHelpers}) => {
 	});
 
 	await test.step('Add an entry for each stage', async () => {
-		for (const [title, stage] of [
-			['Task A', 'toDo'],
-			['Task B', 'done'],
-			['Task C', 'blocked'],
-			['Task D', 'archived'],
+		for (const [title, stage, priority, dueDate, assignee] of [
+			['Task A', 'toDo', 'High', '2020-01-15', 'Assignee A'],
+			['Task B', 'done', 'Low', '2099-12-31', 'Assignee B'],
+			['Task C', 'blocked', 'Medium', '', ''],
+			['Task D', 'archived', '', '', ''],
 		]) {
 			await apiHelpers.objectEntry.postObjectEntry(
-				{description: `Description of ${title}`, stage, title},
+				{
+					assignee,
+					description: `Description of ${title}`,
+					...(dueDate ? {dueDate} : {}),
+					priority,
+					stage,
+					title,
+				},
 				restApplication.slice(1)
 			);
 		}
@@ -128,7 +149,10 @@ test.beforeEach(async ({apiHelpers, dataSetManagerApiHelpers}) => {
 								{label: 'Done', value: 'done'},
 							],
 							sectionFields: {
+								assignee: 'assignee',
 								description: 'description',
+								dueDate: 'dueDate',
+								priority: 'priority',
 								status: 'stage',
 								title: 'title',
 							},
@@ -174,6 +198,29 @@ test(
 			await expect(doneList).toContainText('Task B');
 		});
 
+		await test.step('Show the priority, the assignee and the due date of an item', async () => {
+			const overdueCard = toDoList
+				.getByRole('listitem')
+				.filter({hasText: 'Task A'});
+
+			await expect(overdueCard).toContainText('High');
+			await expect(overdueCard).toContainText('Assignee A');
+			await expect(overdueCard).toContainText('Overdue');
+
+			const upcomingCard = doneList
+				.getByRole('listitem')
+				.filter({hasText: 'Task B'});
+
+			await expect(upcomingCard).toContainText('Low');
+			await expect(upcomingCard).toContainText('Assignee B');
+			await expect(upcomingCard).toContainText('Due');
+			await expect(upcomingCard).not.toContainText('Overdue');
+
+			await expect(
+				blockedList.getByRole('listitem').filter({hasText: 'Task C'})
+			).not.toContainText('Due');
+		});
+
 		await test.step('Name the field and the values expected when a status does not match any column', async () => {
 			await expect(
 				page.getByRole('alert').filter({hasText: 'archived'})
@@ -207,6 +254,13 @@ test(
 			await expect(inProgressList).not.toContainText('Task A');
 		});
 
+		await test.step('Keep the item in its column after reloading the page', async () => {
+			await page.reload();
+
+			await expect(doneList).toContainText('Task A');
+			await expect(toDoList).not.toContainText('Task A');
+		});
+
 		await test.step('Run an item action of the data set from the menu', async () => {
 			await page
 				.getByRole('button', {name: 'Actions for Task B'})
@@ -230,7 +284,10 @@ test(
 					{
 						configuration: {
 							sectionFields: {
+								assignee: 'assignee',
 								description: 'description',
+								dueDate: 'dueDate',
+								priority: 'priority',
 								status: 'stage',
 								title: 'title',
 							},
