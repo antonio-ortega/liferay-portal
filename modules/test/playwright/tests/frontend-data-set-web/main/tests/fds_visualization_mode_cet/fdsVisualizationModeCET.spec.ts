@@ -54,7 +54,6 @@ test(
 			await expect(timeline.getByRole('listitem').first()).toContainText(
 				'This is a description for sample 1.'
 			);
-			await expect(timeline.getByRole('checkbox')).toHaveCount(0);
 		});
 
 		await test.step('Draw the items newest first', async () => {
@@ -78,6 +77,62 @@ test(
 				timeline.getByText('Sample97', {exact: true})
 			).toBeVisible();
 			await expect(timeline.getByRole('listitem')).toHaveCount(1);
+		});
+
+		await test.step('Select an item with its checkbox', async () => {
+			const checkbox = timeline
+				.getByRole('listitem')
+				.first()
+				.getByRole('checkbox');
+
+			await checkbox.check();
+
+			await expect(checkbox).toBeChecked();
+		});
+	}
+);
+
+test(
+	'Kanban visualization mode client extension groups the items of the sample by state',
+	{tag: '@LPD-103639'},
+	async ({fdsSamplePage, page}) => {
+		await fdsSamplePage.visualizationModeSelector.click();
+
+		await page
+			.getByRole('option', {
+				name: 'Liferay Sample Frontend Data Set Kanban',
+			})
+			.click();
+
+		const kanban = page.getByRole('group', {exact: true, name: 'Kanban'});
+
+		await test.step('Make a column for each state of the items', async () => {
+			for (const state of ['Backlog', 'Doing', 'Done']) {
+				await expect(
+					kanban
+						.getByRole('list', {exact: true, name: state})
+						.getByRole('listitem')
+						.first()
+				).toBeVisible();
+			}
+		});
+
+		await test.step('Show the priority and the due date of the items', async () => {
+			for (const priority of ['High', 'Medium', 'Low']) {
+				await expect(
+					kanban.getByText(priority, {exact: true}).first()
+				).toBeVisible();
+			}
+
+			await expect(kanban.getByText(/^Overdue /).first()).toBeVisible();
+		});
+
+		await test.step('Load every page of the data set without its pagination', async () => {
+			await expect(kanban.getByRole('listitem')).toHaveCount(100);
+
+			await expect(
+				fdsSamplePage.paginator.itemsPerPageSelector
+			).toBeHidden();
 		});
 	}
 );
