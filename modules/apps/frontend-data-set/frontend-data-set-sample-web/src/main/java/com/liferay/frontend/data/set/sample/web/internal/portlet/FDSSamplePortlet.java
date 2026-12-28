@@ -176,11 +176,10 @@ public class FDSSamplePortlet extends MVCPortlet {
 				user.getUserId(), objectDefinition.getObjectDefinitionId());
 
 		String[] colors = {"Blue", "Green", "Red", "Yellow"};
+		String[] priorities = {"High", "Medium", "Low"};
 		String[] sizes = {
 			"Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"
 		};
-
-		String[] priorities = {"High", "Medium", "Low"};
 		String[] states = {"Backlog", "Doing", "Done"};
 
 		Calendar calendar = Calendar.getInstance();
